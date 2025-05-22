@@ -2,21 +2,22 @@ import frappe
 
 @frappe.whitelist(methods='GET')
 def get_packages_by_agent_and_transportation(agent: str, transportation: str = None):
-    """ Get all packages connected to a specific agent, optionally filtered by transportation type, and with status 'Awaiting Receipt'. """
+    """Fetch packages for a given agent, optionally filtered by transportation type, awaiting receipt."""
 
-    VIA_SQL = "CONCAT('Via: ', IF(p.transportation = 'Air', 'Aereo', 'Maritimo'))"
+    if not agent:
+        frappe.throw(_("Agent is required."))
 
-    # Build the dynamic transportation condition
+    via_sql = "CONCAT('Via: ', IF(p.transportation = 'Air', 'Aereo', 'Maritimo'))"
+    
     transportation_condition = ""
     if transportation:
         transportation_condition = "AND p.transportation = %(transportation)s"
 
-    # Fetch only parcels with status 'Awaiting Departure'
-    packages = frappe.db.sql(f"""
+    query = f"""
         SELECT
-            p.*,  # Fetch all fields from the Parcel table
+            p.*,
             CONCAT(
-                IF(COUNT(pc.tracking_number) > 0, CONCAT({VIA_SQL}, '\n\n'), ''),
+                IF(COUNT(pc.tracking_number) > 0, CONCAT({via_sql}, '\n\n'), ''),
                 GROUP_CONCAT(DISTINCT
                     pc.description,
                     IF(pc.tracking_number > '', CONCAT('\nTracking Number: ', pc.tracking_number), ''),
@@ -25,21 +26,21 @@ def get_packages_by_agent_and_transportation(agent: str, transportation: str = N
                     IF(pc.import_rate > 0, CONCAT('\nRate: $', FORMAT(pc.import_rate, 2)), '')
                     ORDER BY pc.idx SEPARATOR '\n\n'
                 ),
-                IF(COUNT(pc.tracking_number) = 0, CONCAT('\n\n', {VIA_SQL}), ''),
+                IF(COUNT(pc.tracking_number) = 0, CONCAT('\n\n', {via_sql}), ''),
                 IF(p.name != p.tracking_number, CONCAT(IF(COUNT(pc.tracking_number) > 0, '\n', ''), '\nFinal Tracking Number: ', p.tracking_number), '')
             ) AS customer_description
         FROM `tabParcel` p
-            LEFT JOIN `tabParcel Content` pc ON pc.parent = p.name
+        LEFT JOIN `tabParcel Content` pc ON pc.parent = p.name
         WHERE p.agent = %(agent)s
-            AND p.status = 'Awaiting Receipt' 
-            {transportation_condition}  # Apply the condition if it exists
+            AND p.status = 'Awaiting Receipt'
+            {transportation_condition}
         GROUP BY p.name
         ORDER BY p.tracking_number
-    """, {
+    """
+
+    packages = frappe.db.sql(query, {
         'agent': agent,
         'transportation': transportation
     }, as_dict=True)
 
-    return {
-        'packages': packages
-    }
+    return {'packages': packages}

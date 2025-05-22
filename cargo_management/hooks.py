@@ -6,6 +6,7 @@ app_email = "contacto@gruporeal.org"
 app_license = "agpl-3.0"
 # required_apps = []
 
+
 # Includes in <head>
 # ------------------
 

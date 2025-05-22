@@ -24,32 +24,14 @@
   "receiver_email",
   "receivers_card_image",
   "destination",
-  "totals_section",
-  "column_break_5tood",
-  "company",
-  "agent",
-  "transportation",
-  "shipper",
-  "column_break_4",
-  "piece_type",
-  "mode_of_payment",
-  "order_date",
-  "status",
-  "barcode",
-  "column_break_5",
-  "est_departure",
-  "est_delivery_1",
-  "est_delivery_2",
-  "currency",
-  "cost_center",
   "content_section",
   "content",
   "create_invoice",
   "section_break_dzqj",
   "parcel_price_rule",
   "weight_type",
-  "total_volumetric_weight",
   "total_actual_weight",
+  "total_volumetric_weight",
   "column_break_jzgx",
   "total_net_length",
   "total_net_width",
@@ -72,6 +54,24 @@
   "additional_discount_percentage",
   "additional_discount_amount",
   "additional_data_tab",
+  "totals_section",
+  "column_break_5tood",
+  "company",
+  "agent",
+  "transportation",
+  "shipper",
+  "column_break_4",
+  "piece_type",
+  "mode_of_payment",
+  "order_date",
+  "status",
+  "barcode",
+  "column_break_5",
+  "est_departure",
+  "est_delivery_1",
+  "est_delivery_2",
+  "currency",
+  "cost_center",
   "additional_data_from_carrier_section",
   "carrier_est_delivery",
   "carrier_real_delivery",
@@ -138,7 +138,6 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_preview": 1,
-   "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
    "options": "Awaiting Receipt\nWaiting for Arrival\nAwaiting Confirmation\nIn Extraordinary Confirmation\nAwaiting Departure\nIn Transit\nIn Customs\nSorting\nTo Bill\nUnpaid\nFor Delivery or Pickup\nFinished\nCancelled\nNever Arrived\nReturned to Sender",
@@ -245,6 +244,7 @@
    "description": "Total Order Value",
    "fieldname": "total",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "Total",
    "options": "USD"
   },
@@ -463,7 +463,6 @@
   {
    "fieldname": "additional_data_tab",
    "fieldtype": "Tab Break",
-   "hidden": 1,
    "label": "Additional Data"
   },
   {
@@ -523,6 +522,7 @@
    "description": "Total Order Value",
    "fieldname": "net_total",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "Net Total",
    "options": "currency"
   },
@@ -558,7 +558,7 @@
   {
    "fieldname": "total_actual_weight",
    "fieldtype": "Float",
-   "label": "Total Actual Weight",
+   "label": "Total Weight",
    "read_only": 1
   },
   {
@@ -577,7 +577,7 @@
    "fieldname": "piece_type",
    "fieldtype": "Select",
    "label": "Piece Type",
-   "options": "Personal\nCommercial"
+   "options": "Box\nEnvelope\nPallet\nCarton\nLuggage\nCrate\nOthers"
   },
   {
    "fieldname": "company",
@@ -599,6 +599,7 @@
   {
    "fieldname": "create_invoice",
    "fieldtype": "Button",
+   "hidden": 1,
    "label": "Create Invoice"
   },
   {
@@ -703,6 +704,7 @@
   {
    "fieldname": "additional_discount_section",
    "fieldtype": "Section Break",
+   "hidden": 1,
    "label": "Additional Discount"
   },
   {
@@ -756,19 +758,9 @@
    "group": "Cargo Shipment",
    "link_doctype": "Cargo Shipment Receipt",
    "link_fieldname": "package"
-  },
-  {
-   "group": "Selling",
-   "link_doctype": "Sales Order",
-   "link_fieldname": "package"
-  },
-  {
-   "group": "Selling",
-   "link_doctype": "Sales Invoice",
-   "link_fieldname": "package"
   }
  ],
- "modified": "2024-09-29 23:18:24.805834",
+ "modified": "2025-05-02 02:00:57.485873",
  "modified_by": "Administrator",
  "module": "Parcel Management",
  "name": "Parcel",

@@ -73,7 +73,7 @@ class Parcel(AccountsController):
 		notes: DF.SmallText | None
 		order_date: DF.Date | None
 		parcel_price_rule: DF.Link | None
-		piece_type: DF.Literal["Personal", "Commercial"]
+		piece_type: DF.Literal["Box", "Envelope", "Pallet", "Carton", "Luggage", "Crate", "Others"]
 		receiver_address: DF.Data | None
 		receiver_email: DF.Data | None
 		receiver_name: DF.Link
@@ -121,7 +121,47 @@ class Parcel(AccountsController):
 			parcel_price_rule.apply(self)
 
 			# self.calculate_taxes_and_totals()
+   # Defining the apply_parcel_price_rule method
    
+	def apply_parcel_price_rule2(content):
+
+		shipping_rule = frappe.get_doc("Parcel Price Rule", content.parcel_price_rule)
+
+		shipping_amount = 0
+
+		if shipping_rule.calculate_based_on == "Actual Weight":
+			value = content.actual_weight  
+			by_value = True
+
+		elif shipping_rule.calculate_based_on == "Volumetric Weight":
+			value = content.volumetric_weight
+			by_value = True  
+
+		elif shipping_rule.calculate_based_on == "Fixed":
+			shipping_amount = shipping_rule.shipping_amount
+
+		# Apply rule to calculate shipping amount  
+		shipping_amount = shipping_rule.apply(value, by_value)  
+
+		# Add shipping amount to content
+		content.shipping_amount = shipping_amount  
+
+		return content
+
+	# Calling it in a loop to apply on all contents
+	def apply_parcel_price_rules(frm):
+
+		contents = frm.doc.content
+
+		for content in contents:
+
+			content = apply_parcel_price_rule2(content)
+
+		calculate_content_amounts_and_total()
+
+		# Save/submit as needed
+
+	
 	def get_shipping_address(self):
 		"""Returns Address object from shipping address fields if present"""
 
@@ -478,7 +518,8 @@ class Parcel(AccountsController):
 					"party": self.shipper_name,
 					"posting_date": self.order_date,
 					"against": self.agent_account,
-					"credit": self.total - self.additional_discount_amount,
+					# "credit": self.total - self.additional_discount_amount,
+					"credit": self.shipping_amount,
                               
 
 					# "debit_in_account_currency": self.total
@@ -500,7 +541,8 @@ class Parcel(AccountsController):
 					"posting_date": self.order_date,
 
 					"against": self.debit_to,
-					"debit": self.total - self.total_commission,
+					"debit": self.shipping_amount,
+					# "debit": self.total - self.total_commission,
 					# "credit_in_account_currency": self.total,
 					# "against_voucher": self.name,
 					# "against_voucher_type": self.doctype,
@@ -672,16 +714,16 @@ class Parcel(AccountsController):
 				frappe.throw(_("Debit To is required"), title=_("Account Missing"))
 
 @frappe.whitelist()
-def get_account_for_customer(agent, company, docname=None):
-    agent_doc = frappe.get_doc("Customer", agent)
+def get_account_for_customer(shipper, company, docname=None):
+    shipper_doc = frappe.get_doc("Customer", shipper)
     
-    for row in agent_doc.accounts:
+    for row in shipper_doc.accounts:
         if row.company == company:
             return row.account
-    if agent_doc.customer_group:
-        agent_group_doc = frappe.get_doc("Customer Group", agent_doc.customer_group)
+    if shipper_doc.customer_group:
+        shipper_group_doc = frappe.get_doc("Customer Group", shipper_doc.customer_group)
         
-        for row in agent_group_doc.accounts:
+        for row in shipper_group_doc.accounts:
             if row.company == company:
                 return row.account
     
@@ -691,7 +733,7 @@ def get_account_for_customer(agent, company, docname=None):
             if row.company == company:
                 return row.account
     
-    frappe.msgprint(_("No account found for the selected company, agent, or agent group. Please choose one."))
+    frappe.msgprint(_("No account found for the selected company, shipper, or shipper group. Please choose one."))
     return None
 
 
@@ -852,7 +894,7 @@ def calculate_shipping_amount_by_item_group( item_code=None, actual_weight=None,
         if conditions:
             shipping_amount = conditions[0].shipping_amount
             frappe.log(f"Shipping Amount: {shipping_amount}")  
-            return shipping_amount
+            return shipping_amount * actual_weight
     
     frappe.log("No suitable shipping condition found. Returning 0.") 
     return 0
@@ -890,7 +932,7 @@ def calculate_shipping_amount_by_rule(shipping_rule=0, item_code=None,volumetric
                     if conditions:
                         shipping_amount = conditions[0].shipping_amount
                         frappe.log(f"Shipping Amount from Volumetric Weight Rule: {shipping_amount}")
-                        return shipping_amount
+                        return shipping_amount * volume
 
                 # إذا لم توجد قواعد مناسبة، نرجع إلى الحساب الافتراضي بناءً على الحجم
                 
@@ -922,14 +964,12 @@ def calculate_shipping_amount_by_rule(shipping_rule=0, item_code=None,volumetric
                 if conditions:
                     shipping_amount = conditions[0].shipping_amount
                     frappe.log(f"Shipping Amount: {shipping_amount}")
-                    return shipping_amount
+                    return shipping_amount * actual_weight
             
             frappe.log("No suitable shipping condition found. Returning 0.")
             return 0
         
     elif shipping_rule == 'Actual Weight':
-          
-   
         try:
             actual_weight = float(actual_weight)
             
@@ -951,7 +991,7 @@ def calculate_shipping_amount_by_rule(shipping_rule=0, item_code=None,volumetric
                 if conditions:
                     shipping_amount = conditions[0].shipping_amount
                     frappe.log(f"Shipping Amount from Actual Weight Rule: {shipping_amount}")
-                    return shipping_amount
+                    return shipping_amount * actual_weight
 
            
         except ValueError as e:
@@ -965,6 +1005,8 @@ def calculate_shipping_amount_by_rule(shipping_rule=0, item_code=None,volumetric
           return fixed
     else:
         return "Error: Item code and actual weight are required for item group calculation."
+
+
 
 @frappe.whitelist()
 def get_cost_center(company):

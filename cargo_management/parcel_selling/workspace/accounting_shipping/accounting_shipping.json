@@ -15,7 +15,7 @@
  "icon": "accounting",
  "idx": 0,
  "indicator_color": "green",
- "is_hidden": 0,
+ "is_hidden": 1,
  "label": "Accounting Shipping",
  "links": [
   {
@@ -339,7 +339,7 @@
    "type": "Link"
   }
  ],
- "modified": "2024-09-27 15:53:25.525462",
+ "modified": "2025-04-27 21:35:43.095774",
  "modified_by": "Administrator",
  "module": "Parcel Selling",
  "name": "Accounting Shipping",
@@ -374,7 +374,7 @@
    "role": "Shipping Manager"
   }
  ],
- "sequence_id": 25.0,
+ "sequence_id": 28.0,
  "shortcuts": [
   {
    "doc_view": "",

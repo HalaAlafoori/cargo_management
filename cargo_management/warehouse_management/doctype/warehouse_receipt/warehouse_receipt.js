@@ -1,5 +1,6 @@
 frappe.ui.form.on('Warehouse Receipt', {
     refresh: function(frm) {
+		// frappe.msgprint("rtyu")
         frappe.call({
             method: 'frappe.client.get_value',
             args: {
@@ -445,6 +446,11 @@ frappe.ui.form.on('Warehouse Receipt', {
 	}	
 });
 function fetch_packages_by_agent_and_transportation(frm) {
+    if (!frm.doc.agent) {
+        frappe.msgprint(__('Please select an agent before fetching packages.'));
+        return;
+    }
+
     frm.clear_table('warehouse_receipt_lines');
 
     frappe.call({
@@ -452,33 +458,40 @@ function fetch_packages_by_agent_and_transportation(frm) {
         type: 'GET',
         args: {
             agent: frm.doc.agent,
-            transportation: frm.doc.transportation
+            transportation: frm.doc.transportation || null
         },
         freeze: true,
-        freeze_message: __('Adding Packages...'),
+        freeze_message: __('Fetching Packages...'),
     }).then(r => {
-        r.message.packages.forEach(package_doc => {
-            frm.add_child('warehouse_receipt_lines', {
-                'parcel': package_doc.name,
-                'parcel_transportation': package_doc.transportation, 
-                'parcel_customer': package_doc.shipper_name,
-				'parcel_customer_name':package_doc.receiver_name,
-				'type': package_doc.piece_type,
-				'warehouse_est_weight':package_doc.total_actual_weight,
-				'volumetric_weight': package_doc.total_volumetric_weight,
-                'length': package_doc.total_net_length,
-                'width': package_doc.total_net_width,
-                'height': package_doc.total_net_height,
-				'shipping_amount':package_doc.shipping_amount,
+        if (r.message && r.message.packages && r.message.packages.length) {
+            (r.message.packages || []).forEach(pkg => {
+                frm.add_child('warehouse_receipt_lines', {
+                    parcel: pkg.name,
+                    parcel_transportation: pkg.transportation,
+                    parcel_customer: pkg.shipper_name,
+                    parcel_customer_name: pkg.receiver_name,
+                    warehouse_est_weight: pkg.total_actual_weight,
+                    volumetric_weight: pkg.total_volumetric_weight,
+                    length: pkg.total_net_length,
+                    width: pkg.total_net_width,
+                    height: pkg.total_net_height,
+                    shipping_amount: pkg.shipping_amount,
+                });
             });
-        });
 
-        frm.refresh_field('warehouse_receipt_lines');
-		frm.trigger('calculate_total_amount');
-		frm.trigger('calculate_weight_ib');
-		frm.trigger('calculate_weight_vol');
+            frm.refresh_field('warehouse_receipt_lines');
+            frm.trigger('calculate_total_amount');
+            frm.trigger('calculate_weight_ib');
+            frm.trigger('calculate_weight_vol');
+        } else {
+            frappe.msgprint(__('No packages found matching your criteria.'));
+        }
+    }).catch(err => {
+        console.error(err);
+        frappe.msgprint(__('Failed to fetch packages. Please try again.'));
     });
 }
+
 
 
 frappe.ui.form.on('Warehouse Receipt Line', {

@@ -1,5 +1,6 @@
 from frappe.model.document import Document
 
+import frappe
 
 class ParcelContent(Document):
 	# begin: auto-generated types
@@ -26,10 +27,15 @@ class ParcelContent(Document):
 		parenttype: DF.Data
 		qty: DF.Int
 		rate: DF.Currency
+		shipping_amount: DF.Currency
 		shipping_rule: DF.Link | None
 		tracking_number: DF.Data | None
 		volumetric_weight: DF.Float
 		weight_type: DF.Literal["Actual Weight", "Volumetric Weight"]
 		width: DF.Int
 	# end: auto-generated types
-	pass
+	@frappe.whitelist()
+	def apply_parcel_price_rule(self):
+		if self.parcel_price_rule:
+			parcel_price_rule = frappe.get_doc("Parcel Price Rule", self.parcel_price_rule)
+			parcel_price_rule.apply(self)

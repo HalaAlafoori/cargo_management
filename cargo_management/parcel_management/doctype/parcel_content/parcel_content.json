@@ -24,6 +24,7 @@
   "invoice",
   "column_break_pmkm",
   "rate",
+  "shipping_amount",
   "amount",
   "section_break_kjdi",
   "net_rate",
@@ -135,7 +136,7 @@
    "fieldname": "actual_weight",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Actual Weight",
+   "label": "Weight",
    "non_negative": 1,
    "reqd": 1
   },
@@ -185,17 +186,16 @@
    "options": "Sales Invoice"
   },
   {
+   "columns": 1,
    "fieldname": "rate",
    "fieldtype": "Currency",
-   "in_list_view": 1,
    "label": "Rate"
   },
   {
+   "columns": 1,
    "fieldname": "amount",
    "fieldtype": "Currency",
-   "in_list_view": 1,
-   "label": "Amount",
-   "reqd": 1
+   "label": "Amount"
   },
   {
    "fieldname": "section_break_kjdi",
@@ -214,11 +214,17 @@
    "fieldname": "net_amount",
    "fieldtype": "Currency",
    "label": "Net Amount"
+  },
+  {
+   "columns": 1,
+   "fieldname": "shipping_amount",
+   "fieldtype": "Currency",
+   "label": "Shipping Amount"
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2024-09-27 01:05:28.270793",
+ "modified": "2025-05-02 02:46:28.285232",
  "modified_by": "Administrator",
  "module": "Parcel Management",
  "name": "Parcel Content",

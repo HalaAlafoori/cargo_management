@@ -26,7 +26,7 @@ class ManyBlankToValuesError(frappe.ValidationError):
 
 
 class ParcelPriceRule(Document):
-	pass
+	
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -116,10 +116,11 @@ class ParcelPriceRule(Document):
 	def get_shipping_amount_from_rules(self, value):
 		for condition in self.get("conditions"):
 			if not condition.to_value or (flt(condition.from_value) <= flt(value) <= flt(condition.to_value)):
-				# if self.calculate_based_on == "Volumetric Weight":
-				# 	return condition.shipping_amount * value
-				return condition.shipping_amount * value
-
+				if condition.shipping_amount is not None:
+					return condition.shipping_amount * value
+				else:
+					# Handle the case where shipping_amount is None
+					return 0.0  # or some default value
 		return 0.0
 
 	def validate_countries(self, doc):
