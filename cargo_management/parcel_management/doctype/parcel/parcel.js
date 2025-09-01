@@ -15,6 +15,22 @@ function recalculate_shipping_amount(dialog) {
 }
 
 frappe.ui.form.on('Parcel', {
+    // parcel_price_rule(frm) {
+    //     if (!frm.doc.parcel_price_rule) return;
+        
+    //     // تطبيق على المستند ككل إذا لم يتم تحديد سطر
+    //     frm.call({
+    //         doc: frm.doc,
+    //         method: "apply_parcel_price_rule",
+    //         freeze: true,
+    //         callback: function(r) {
+    //             if (r.message.success) {
+    //                 refresh_many(['shipping_amount', 'total', 'content']);
+    //                 frappe.show_alert(__("تم تطبيق قاعدة التسعير على جميع الأسطر"));
+    //             }
+    //         }
+    //     });
+    // },
     mode_of_payment: function(frm) {
         if (!frm.doc.company) {
             frappe.msgprint(__('Please enter the Company name.'));
@@ -299,79 +315,6 @@ frappe.ui.form.on('Parcel', {
     additional_discount_percentage: function(frm) {
         calculateDiscount(frm);
     },
-	parcel_price_rule(frm) {
-		if(frm.doc.parcel_price_rule) {
-			return frm.call({
-				doc: frm.doc,
-				method: "apply_parcel_price_rule",
-				callback: function(r) {
-					calculate_content_amounts_and_total();
-				}
-			}).fail(() => frm.set_value('parcel_price_rule', ''));
-		}
-	},
-
-    est_departure: function(frm) {
-        let selected_date = frm.doc.est_departure;
-        let today = frappe.datetime.get_today();
-
-        if (selected_date < today) {
-            frappe.msgprint(__('The departure date cannot be earlier than today.'));
-            frappe.validated = false;
-            frm.set_value('est_departure', null);
-        }
-    },
-
-    est_delivery_1: function(frm) {
-        validate_delivery_dates(frm, 'est_delivery_1');
-    },
-
-    est_delivery_2: function(frm) {
-        validate_delivery_dates(frm, 'est_delivery_2');
-    },
-	so_items_dialog: async function (frm, sales_orders) {
-		// Getting all sales order items from Sales Order
-		let sale_order_items = await frappe.db.get_list('Sales Order Item', {
-			filters: {'parent': ['in', sales_orders]},
-			fields: ['name as docname', 'item_code', 'description', 'qty', 'rate']
-		});
-
-		const so_items_dialog = new frappe.ui.form.MultiSelectDialog({
-			doctype: 'Sales Order Item',
-			target: frm,
-			setters: {
-				// item_code: undefined,
-				// qty: undefined,
-				// rate: undefined
-			},
-			data_fields: [
-				{
-					fieldtype: 'Currency',
-					options: "USD",
-					fieldname: "rate",
-					read_only: 1,
-					hidden: 1,
-				},
-				{
-					fieldname: 'item_code',
-					fieldtype: 'Data',
-					label: __('Item sshhshsh')
-				}],
-			get_query: () => {
-				return {
-					filters: {
-						parent: ['in', sales_orders]
-					}
-				}
-			},
-			add_filters_group: 1,
-			action: (jkjk) => {
-				console.log(jkjk);
-			},
-			primary_action_label: __('Select')
-		});
-
-	},
 	additional_discount_amount: function(frm) {
 		if (frm.doc.additional_discount_amount && frm.doc.content && frm.doc.content.length > 0) {
 			let total = frm.doc.total || 0; 
@@ -397,15 +340,6 @@ frappe.ui.form.on('Parcel', {
 
 		}
 	},
-
-    // calculate_shipping_amount: function(frm) {
-    //     let shipping_amount = 0;
-    //     frm.doc.content.forEach(function(row) {
-    //         shipping_amount += row.rate || 0;
-    //     });
-    //     frm.set_value('shipping_amount', shipping_amount);
-    // },
-
     calculate_commission: function(frm) {
         let section = frm.fields_dict.commission_section;
         if (section && section.df.hidden) {
@@ -431,7 +365,6 @@ frappe.ui.form.on('Parcel', {
     },
 
 	calculate_content_amounts_and_total(frm, cdt, cdn) {
-		console.log("--------calculate_content_amounts_and_total------")
 		let row = locals[cdt][cdn]; // Getting Content Child Row being edited
 
 		// row.amount = row.qty * row.rate;
@@ -439,9 +372,6 @@ frappe.ui.form.on('Parcel', {
 		refresh_field('volumetric_weight', cdn, 'content');
 	},
 	calculate_total(frm) {
-
-		console.log("--------calculate_total------")
-
 		// frm.trigger('calculate_shipping_amount');
 		// Sfrm.set_value('total', frm.get_sum('content', 'amount') + frm.doc.shipping_amount);
 		frm.set_value('shipping_amount', frm.get_sum('content', 'shipping_amount'));
@@ -525,18 +455,86 @@ function update_tracking_numbers(frm) {
     // حساب عدد الصفوف في جدول content وتحديث tracking_number
     frm.doc.content.forEach(function(row, idx) {
         row.tracking_number1 = `${parent_tracking_number}-${idx + 1}`;
-    })}
+    }
 
+)}
+
+function apply_price_rule_to_row(frm, row_idx) {
+
+    frm.call({
+        method: "apply_parcel_price_rule",
+        doc: frm.doc,
+        args: {
+            content_idx: row_idx
+        },
+        freeze: true,
+        freeze_message: __("جاري حساب سعر الشحن للسطر المحدد..."),
+        callback: function(r) {
+            console.log("Server Response:", r);  // تسجيل كامل الاستجابة
+            
+            if (!r.message) {
+                frappe.msgprint(__("لا توجد استجابة من الخادم"));
+                return;
+            }
+
+            if (r.message.exception) {
+                frappe.msgprint(__("حدث خطأ: ") + r.message.message);
+                return;
+            }
+
+            if (r.message.success) {
+                const row = frm.doc.content[row_idx];
+                frappe.model.set_value(
+                    row.doctype, 
+                    row.name, 
+                    'shipping_amount', 
+                    r.message.shipping_amount
+                ).then(() => {
+                    refresh_field('content');
+                    frappe.show_alert({
+                        message: __("تم حساب سعر الشحن للسطر بنجاح"),
+                        indicator: 'green'
+                    });
+                });
+            } else {
+                frappe.msgprint(__("فشل التطبيق: ") + (r.message.message || "Unknown error"));
+            }
+        },
+        error: function(err) {
+            console.error("API Error:", err);
+            let errorMsg = err.responseJSON && err.responseJSON.exc 
+                ? err.responseJSON.exc.join("\n") 
+                : __("فشل الاتصال بالخادم");
+                
+            frappe.msgprint({
+                title: __('خطأ'),
+                indicator: 'red',
+                message: errorMsg
+            });
+        }
+    });
+}
+// تعديل الحدث الأصلي
 
 frappe.ui.form.on('Parcel Content', {
-    // shipping_rule: function(frm, cdt, cdn) {
-    //     fetch_shipping_amount(frm, cdt, cdn);
-    // },
+    shipping_rule: function(frm, cdt, cdn) {
+            const row = locals[cdt][cdn];
+            const row_idx = frm.doc.content.findIndex(c => c.name === row.name);
+            apply_price_rule_to_row(frm, row_idx);
+        },
+        
     actual_weight: function(frm, cdt, cdn) {
-        // fetch_shipping_amount(frm, cdt, cdn);
+        const row = locals[cdt][cdn];
+        if (row.shipping_rule) {
+            const row_idx = frm.doc.content.findIndex(c => c.name === row.name);
+            console.log(row_idx)
+
+            apply_price_rule_to_row(frm, row_idx);
+        }
         handle_calculations(frm, cdt, cdn);
 
     },
+   
     content_remove(frm) {
         frm.events.calculate_total(frm);
     },
@@ -569,7 +567,6 @@ frappe.ui.form.on('Parcel Content', {
 
 // دالة موحدة للحسابات
 function handle_calculations(frm, cdt, cdn) {
-    console.log("----handle_calculations-------")
     let row = locals[cdt][cdn];
     
     // التحقق من وجود القيم الأساسية قبل الحساب
@@ -593,7 +590,6 @@ function handle_calculations(frm, cdt, cdn) {
 
 // حساب المبلغ الأساسي
 function calculate_amount(cdt, cdn) {
-    console.log("---- calculate_amount-------")
 
     let row = locals[cdt][cdn];
     let amount = (row.rate && row.qty) ? row.rate * row.qty : 0;
@@ -613,64 +609,6 @@ function calculate_net_total(frm) {
     frm.set_value('net_total', net_total);
 }
 
-// function fetch_shipping_amount(frm, cdt, cdn) {
-//     var row = locals[cdt][cdn];
-
-//     if (!row.shipping_rule || !frm.doc.parcel_price_rule) {
-//         return;
-//     }
-
-//     var item_code = row.item_code;
-//     var actual_weight = row.actual_weight; 
-//     var length = row.length || 0;
-//     var width = row.width || 0;
-//     var height = row.height || 0;
-//     var volumetric_weight = row.volumetric_weight || 0;
-
-//     var parcel_price_rule = frm.doc.parcel_price_rule;
-//     var shipping_rule = row.shipping_rule || parcel_price_rule;
-	
-// 	if(frm.doc.parcel_price_rule) {
-// 		return frm.call({
-// 			doc: row,
-// 			method: "apply_parcel_price_rules",
-// 			callback: function(r) {
-// 				calculate_content_amounts_and_total();
-// 			}
-// 		}).fail(() => frm.set_value('parcel_price_rule', ''));
-// 	}
-//    // if (!row.shipping_rule && parcel_price_rule) {
-//     //     frappe.model.set_value(cdt, cdn, 'shipping_rule', parcel_price_rule);
-//     // }
-
-//     // var amount = row.amount;
-
-//     // // استدعاء دالة جلب سعر الشحن
-//     // frappe.call({
-//     //     method: 'cargo_management.parcel_management.doctype.parcel.parcel.calculate_shipping_amount_by_rule',
-//     //     args: {
-//     //         item_code: item_code,
-//     //         actual_weight: actual_weight,
-//     //         length: length,
-//     //         width: width,
-//     //         height: height,
-//     //         shipping_rule: shipping_rule,
-//     //         amount: amount,
-//     //         volumetric_weight: volumetric_weight,
-//     //     },
-//     //     callback: function(response) {
-//     //         if (response.message) {
-//     //             frappe.model.set_value(cdt, cdn, 'rate', response.message);
-//     //             frm.trigger("additional_discount_amount").then(() => {
-//     //                 calculate_net_amount(cdt, cdn);
-//     //                 calculateDiscount(frm);
-//     //             });
-//     //         } else {
-//     //             frappe.msgprint(__('No shipping amount found.'));
-//     //         }
-//     //     }
-//     // });
-// }
 
 
 // حساب الخصم الإضافي

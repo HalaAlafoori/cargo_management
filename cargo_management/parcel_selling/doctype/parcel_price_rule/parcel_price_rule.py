@@ -79,39 +79,48 @@ class ParcelPriceRule(Document):
 				ManyBlankToValuesError,
 			)
 
-	def apply(self, doc):
-		"""Apply shipping rule on given doc. Called from accounts controller"""
-
+	def apply(self, doc, content_row=None):
+		"""Apply shipping rule for specific content row or entire document"""
 		shipping_amount = 0.0
 		by_value = False
 
-		if doc.get_shipping_address():
-			# validate country only if there is address
-			self.validate_countries(doc)
+		# إذا تم تمرير صف محتوى، نطبق القاعدة على السطر فقط
+		if content_row:
+			if self.calculate_based_on == "Actual Weight":
+				value = content_row.get("actual_weight", 0)
+				by_value = True
+				
+			elif self.calculate_based_on == "Volumetric Weight":
+				value = content_row.get("volumetric_weight", 0)
+				by_value = True
+				
+			elif self.calculate_based_on == "Fixed":
+				shipping_amount = self.shipping_amount
+		else:
+			# المنطق القديم للتطبيق على مستوى المستند ككل
+			if self.calculate_based_on == "Actual Weight":
+				value = doc.total_actual_weight
+				by_value = True
+				
+			elif self.calculate_based_on == "Volumetric Weight":
+				value = doc.total_volumetric_weight
+				by_value = True
+				
+			elif self.calculate_based_on == "Fixed":
+				shipping_amount = self.shipping_amount
 
-		if self.calculate_based_on == "Actual Weight":
-			# value = doc.base_net_total
-			value = doc.total_actual_weight
-			by_value = True
-
-		elif self.calculate_based_on == "Volumetric Weight":
-			# value = doc.total_net_weight
-			value = doc.total_volumetric_weight
-			by_value = True
-
-		elif self.calculate_based_on == "Fixed":
-			shipping_amount = self.shipping_amount
-
-		# shipping amount by value, apply conditions
 		if by_value:
 			shipping_amount = self.get_shipping_amount_from_rules(value)
 
-		# convert to order currency
-		# if doc.currency != doc.company_currency:
-		# 	shipping_amount = flt(shipping_amount / doc.conversion_rate, 2)
-		doc.shipping_amount = shipping_amount
-		# doc.shipping_amount = shipping_amount
-		# self.add_shipping_rule_to_tax_table(doc, shipping_amount)
+		return shipping_amount
+
+	def validate_rule(self):
+		"""Validate price rule before application"""
+		if not self.is_active:
+			frappe.throw(__("قاعدة التسعير غير مفعلة"))
+		
+		if not self.shipping_amount and not self.price_rules:
+			frappe.throw(__("قاعدة التسعير غير صالحة (لا توجد قواعد تسعير محددة)"))
 
 	def get_shipping_amount_from_rules(self, value):
 		for condition in self.get("conditions"):
@@ -144,7 +153,6 @@ class ParcelPriceRule(Document):
 		for i, d in enumerate(self.conditions):
 			d.idx = i + 1
 
-    # ... (بقية الكود كما هو)
 
 	def validate_overlapping_shipping_rule_conditions(self):
 		def overlap_exists_between(num_range1, num_range2):
@@ -182,32 +190,4 @@ class ParcelPriceRule(Document):
 
 
 
-	# def add_shipping_rule_to_tax_table(self, doc, shipping_amount):
-	# 	shipping_charge = {
-	# 		"charge_type": "Actual",
-	# 		"account_head": self.account,
-	# 		"cost_center": self.cost_center,
-	# 	}
-	# 	if self.shipping_rule_type == "Selling":
-	# 		# check if not applied on purchase
-	# 		if not doc.meta.get_field("taxes").options == "Sales Taxes and Charges":
-	# 			frappe.throw(_("Shipping rule only applicable for Selling"))
-	# 		shipping_charge["doctype"] = "Sales Taxes and Charges"
-	# 	else:
-	# 		# check if not applied on sales
-	# 		if not doc.meta.get_field("taxes").options == "Purchase Taxes and Charges":
-	# 			frappe.throw(_("Shipping rule only applicable for Buying"))
-
-	# 		shipping_charge["doctype"] = "Purchase Taxes and Charges"
-	# 		shipping_charge["category"] = "Valuation and Total"
-	# 		shipping_charge["add_deduct_tax"] = "Add"
-
-	# 	existing_shipping_charge = doc.get("taxes", filters=shipping_charge)
-	# 	if existing_shipping_charge:
-	# 		# take the last record found
-	# 		existing_shipping_charge[-1].tax_amount = shipping_amount
-	# 	else:
-	# 		shipping_charge["tax_amount"] = shipping_amount
-	# 		shipping_charge["description"] = self.label
-	# 		doc.append("taxes", shipping_charge)
 	

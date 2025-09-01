@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"Zdv9E3PIPf\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Parcel\",\"col\":3}},{\"id\":\"2cVngv2bY_\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Active Parcels\",\"col\":3}},{\"id\":\"N4TAMrIe0p\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Awaiting Departure\",\"col\":3}},{\"id\":\"FTuRXslsPs\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"D-ZwfjAeWb\",\"type\":\"card\",\"data\":{\"card_name\":\"Parcel\",\"col\":4}},{\"id\":\"HZ7j612Snb\",\"type\":\"card\",\"data\":{\"card_name\":\"Warehouse\",\"col\":4}},{\"id\":\"908tOGGHYg\",\"type\":\"card\",\"data\":{\"card_name\":\"Cargo Shipment\",\"col\":4}},{\"id\":\"mKq3oe2kJ3\",\"type\":\"card\",\"data\":{\"card_name\":\"Selling\",\"col\":4}},{\"id\":\"oL4nK8JYbg\",\"type\":\"card\",\"data\":{\"card_name\":\"Delivery\",\"col\":4}},{\"id\":\"gjNYox8xjo\",\"type\":\"card\",\"data\":{\"card_name\":\"Agent Mangement\",\"col\":4}}]",
+ "content": "[{\"id\":\"Zdv9E3PIPf\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Parcel\",\"col\":3}},{\"id\":\"2cVngv2bY_\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Active Parcels\",\"col\":3}},{\"id\":\"N4TAMrIe0p\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Awaiting Departure\",\"col\":3}},{\"id\":\"FTuRXslsPs\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"D-ZwfjAeWb\",\"type\":\"card\",\"data\":{\"card_name\":\"Parcel\",\"col\":4}},{\"id\":\"HZ7j612Snb\",\"type\":\"card\",\"data\":{\"card_name\":\"Warehouse\",\"col\":4}},{\"id\":\"908tOGGHYg\",\"type\":\"card\",\"data\":{\"card_name\":\"Cargo Shipment\",\"col\":4}},{\"id\":\"mKq3oe2kJ3\",\"type\":\"card\",\"data\":{\"card_name\":\"Selling\",\"col\":4}},{\"id\":\"oL4nK8JYbg\",\"type\":\"card\",\"data\":{\"card_name\":\"Delivery\",\"col\":4}},{\"id\":\"gjNYox8xjo\",\"type\":\"card\",\"data\":{\"card_name\":\"Agent Mangement\",\"col\":4}},{\"id\":\"346q9EwayQ\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"HReaaeXxi6\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports</b></span>\",\"col\":12}},{\"id\":\"LUXZVzYqld\",\"type\":\"card\",\"data\":{\"card_name\":\"Parcel Reports\",\"col\":4}}]",
  "creation": "2020-07-05 15:49:07.860880",
  "custom_blocks": [],
  "docstatus": 0,
@@ -195,9 +195,40 @@
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Parcel Reports",
+   "link_count": 2,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Parcel Details Report",
+   "link_count": 0,
+   "link_to": "Parcel Details Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "Parcel",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Packing List Report",
+   "link_count": 0,
+   "link_to": "Packing List Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "Parcel",
+   "type": "Link"
   }
  ],
- "modified": "2025-05-11 16:59:29.916694",
+ "modified": "2025-08-30 11:10:05.195375",
  "modified_by": "Administrator",
  "module": "Parcel Management",
  "name": "Parcels",

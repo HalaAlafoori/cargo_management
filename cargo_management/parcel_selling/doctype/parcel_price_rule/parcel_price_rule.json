@@ -9,6 +9,7 @@
  "field_order": [
   "label",
   "disabled",
+  "is_default",
   "column_break_4",
   "shipping_rule_type",
   "section_break_10",
@@ -138,12 +139,18 @@
    "fieldtype": "Table",
    "label": "Valid for Countries",
    "options": "Shipping Rule Country"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "is Default"
   }
  ],
  "icon": "fa fa-truck",
  "idx": 1,
  "links": [],
- "modified": "2024-09-18 21:40:05.869392",
+ "modified": "2025-05-30 20:57:40.119664",
  "modified_by": "Administrator",
  "module": "Parcel Selling",
  "name": "Parcel Price Rule",

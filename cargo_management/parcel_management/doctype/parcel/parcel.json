@@ -527,8 +527,10 @@
    "options": "currency"
   },
   {
+   "default": "Actual Weight",
    "fieldname": "parcel_price_rule",
    "fieldtype": "Link",
+   "hidden": 1,
    "label": "Parcel Price Rule",
    "options": "Parcel Price Rule"
   },
@@ -760,7 +762,7 @@
    "link_fieldname": "package"
   }
  ],
- "modified": "2025-05-02 02:00:57.485873",
+ "modified": "2025-05-31 16:26:35.470065",
  "modified_by": "Administrator",
  "module": "Parcel Management",
  "name": "Parcel",

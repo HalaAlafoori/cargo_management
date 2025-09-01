@@ -115,68 +115,50 @@ class Parcel(AccountsController):
 
 	# ----------------------- Ala Added
 	@frappe.whitelist()
-	def apply_parcel_price_rule(self):
-		if self.parcel_price_rule:
-			parcel_price_rule = frappe.get_doc("Parcel Price Rule", self.parcel_price_rule)
-			parcel_price_rule.apply(self)
-
-			# self.calculate_taxes_and_totals()
-   # Defining the apply_parcel_price_rule method
-   
-	def apply_parcel_price_rule2(content):
-
-		shipping_rule = frappe.get_doc("Parcel Price Rule", content.parcel_price_rule)
-
-		shipping_amount = 0
-
-		if shipping_rule.calculate_based_on == "Actual Weight":
-			value = content.actual_weight  
-			by_value = True
-
-		elif shipping_rule.calculate_based_on == "Volumetric Weight":
-			value = content.volumetric_weight
-			by_value = True  
-
-		elif shipping_rule.calculate_based_on == "Fixed":
-			shipping_amount = shipping_rule.shipping_amount
-
-		# Apply rule to calculate shipping amount  
-		shipping_amount = shipping_rule.apply(value, by_value)  
-
-		# Add shipping amount to content
-		content.shipping_amount = shipping_amount  
-
-		return content
-
-	# Calling it in a loop to apply on all contents
-	def apply_parcel_price_rules(frm):
-
-		contents = frm.doc.content
-
-		for content in contents:
-
-			content = apply_parcel_price_rule2(content)
-
-		calculate_content_amounts_and_total()
-
-		# Save/submit as needed
-
-	
-	def get_shipping_address(self):
-		"""Returns Address object from shipping address fields if present"""
-
-		# shipping address fields can be `shipping_address_name` or `shipping_address`
-		# try getting value from both
-
-		for fieldname in ("shipping_address_name", "shipping_address"):
-			shipping_field = self.meta.get_field(fieldname)
-			if shipping_field and shipping_field.fieldtype == "Link":
-				if self.get(fieldname):
-					return frappe.get_doc("Address", self.get(fieldname))
-
-		return {}
-   # --------------------------------------
-
+	def apply_parcel_price_rule(self, content_idx=None):
+		"""Apply price rule for entire doc or specific content row"""
+		try:
+			if not self.parcel_price_rule:
+				return {"success": False, "message": "No price rule selected"}
+				
+			price_rule = frappe.get_doc("Parcel Price Rule", self.parcel_price_rule)
+			
+			if content_idx is not None:
+				content_idx = int(content_idx)
+				if content_idx >= len(self.content):
+					return {"success": False, "message": "Invalid row index"}
+					
+				content_row = self.content[content_idx]
+				shipping_amount = price_rule.apply(self, content_row)
+				
+				# تحديث قيمة الشحن في السطر مباشرة
+				frappe.db.set_value("Parcel Content", content_row.name, "shipping_amount", shipping_amount)
+				
+				return {
+					"success": True,
+					"shipping_amount": shipping_amount,
+					"row_index": content_idx,
+					"message": "Price rule applied successfully to row"
+				}
+			else:
+				# تطبيق على المستند ككل
+				price_rule.apply(self)
+				# self.save()  # حفظ التغييرات
+				
+				return {
+					"success": True,
+					"shipping_amount": self.shipping_amount,
+					"message": "Price rule applied to entire document"
+				}
+				
+		except Exception as e:
+			frappe.log_error(f"Price Rule Application Failed: {str(e)}", "Parcel Price Rule Error")
+			return {
+				"success": False,
+				"message": str(e),
+				"exception": True
+			}
+        
 	def save(self, *args, **kwargs):
 		""" Override def to change validation behaviour. Useful when called from outside a form. """
 
